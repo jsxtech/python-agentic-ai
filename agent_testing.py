@@ -1,3 +1,4 @@
+from copy import deepcopy
 from datetime import datetime
 from typing import Dict, List, Optional
 
@@ -13,6 +14,8 @@ class AgentTesting:
         self.results = []
     
     def add_test(self, name: str, input_data: str, expected: str, criteria: str = "contains"):
+        if criteria not in ("contains", "exact"):
+            raise ValueError(f"Unsupported test criterion: {criteria!r}")
         self.test_cases.append({
             "name": name,
             "input": input_data,
@@ -22,6 +25,8 @@ class AgentTesting:
     
     def run_tests(self, agent_func) -> Dict:
         """Run all tests"""
+        # Earlier reports retain their result list when the suite runs again.
+        self.results = []
         passed = 0
         failed = 0
         
@@ -30,10 +35,8 @@ class AgentTesting:
             
             if test["criteria"] == "contains":
                 success = test["expected"].lower() in result.lower()
-            elif test["criteria"] == "exact":
-                success = test["expected"] == result
             else:
-                success = True
+                success = test["expected"] == result
             
             self.results.append({
                 "name": test["name"],
@@ -168,13 +171,13 @@ class AgentVersioning:
     
     def save_version(self, version: str, config: Dict):
         self.versions[version] = {
-            "config": config,
+            "config": deepcopy(config),
             "timestamp": datetime.now().isoformat()
         }
         self.current_version = version
     
     def load_version(self, version: str) -> Dict:
-        return self.versions.get(version, {}).get("config", {})
+        return deepcopy(self.versions.get(version, {}).get("config", {}))
     
     def list_versions(self) -> List[str]:
         return sorted(self.versions.keys())
